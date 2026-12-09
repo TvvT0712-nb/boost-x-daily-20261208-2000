@@ -10,13 +10,30 @@
 // stand in for /bot and /output:
 //   mkdir -p out && MAKEFUN_BOT_DIR=. MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { copyFileSync, mkdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const botDir = process.env.MAKEFUN_BOT_DIR ?? '/bot';
 const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 mkdirSync(outputDir, { recursive: true });
+const postsPath = join(botDir, 'POSTS.json');
+let posts: unknown;
+try {
+  posts = JSON.parse(readFileSync(postsPath, 'utf8'));
+} catch (error) {
+  console.error(`could not read POSTS.json out of ${botDir}: ${(error as Error).message}`);
+  process.exit(1);
+}
+const urls = (posts as { posts?: unknown }).posts;
+if (
+  !Array.isArray(urls) ||
+  urls.length !== 4 ||
+  urls.some((u) => typeof u !== 'string' || !u.startsWith('https:' + '//x.com/'))
+) {
+  console.error('POSTS.json must list exactly 4 x.com post URLs');
+  process.exit(1);
+}
 try {
   copyFileSync(join(botDir, 'POSTS.json'), join(outputDir, 'POSTS.json'));
 } catch (error) {
